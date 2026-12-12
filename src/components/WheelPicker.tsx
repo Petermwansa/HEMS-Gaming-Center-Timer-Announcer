@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, {
   interpolate,
@@ -36,6 +36,12 @@ export function WheelPicker({ count, value, onChange, width, accessibilityLabel 
   const target = useSharedValue(-1);
   /** Last value we told the parent about (or received from it). */
   const reported = useRef(value);
+  /**
+   * Starting position, passed to the ScrollView ONCE. Android re-applies `contentOffset`
+   * whenever the prop changes, which yanks a spinning wheel back and makes it loop forever.
+   */
+  const [initialOffset] = useState(() => ({ x: 0, y: value * ITEM_H }));
+  const placed = useRef(false);
 
   const onIndex = (i: number) => {
     reported.current = i;
@@ -104,8 +110,13 @@ export function WheelPicker({ count, value, onChange, width, accessibilityLabel 
         decelerationRate="fast"
         bounces={false}
         overScrollMode="never"
-        contentOffset={{ x: 0, y: value * ITEM_H }}
-        onLayout={() => jumpTo(value, false)}
+        contentOffset={initialOffset}
+        onLayout={() => {
+          // Place the wheel on the first layout only; later layouts must not move it.
+          if (placed.current) return;
+          placed.current = true;
+          jumpTo(value, false);
+        }}
         contentContainerStyle={{ paddingVertical: ITEM_H * Math.floor(VISIBLE_ROWS / 2) }}
         nestedScrollEnabled>
         {Array.from({ length: count }, (_, i) => (
