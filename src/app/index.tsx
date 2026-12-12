@@ -1,80 +1,142 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AnnouncementRow } from '@/components/AnnouncementRow';
-import { CircleButton } from '@/components/CircleButton';
-import { DurationPicker, type Duration } from '@/components/DurationPicker';
 import { EmptyState } from '@/components/EmptyState';
 import { NeonBackground } from '@/components/NeonBackground';
-import { NeonButton } from '@/components/NeonButton';
-import { ProgressRing } from '@/components/ProgressRing';
-import { ActiveTimerRow } from '@/components/TimerRows';
-import { formatDuration, toMs } from '@/lib/format';
-import { colors, fonts } from '@/lib/theme';
+import { PressableScale } from '@/components/PressableScale';
+import { ActiveTimerRow, RecentRow } from '@/components/TimerRows';
+import { colors, fonts, glow } from '@/lib/theme';
 import { useTimers } from '@/store/timers';
 
-// TEMPORARY component showroom – replaced by the real Timers screen in Step 7.
-export default function Showroom() {
+export default function TimersScreen() {
   const insets = useSafeAreaInsets();
   const timers = useTimers((s) => s.timers);
-  const startTimer = useTimers((s) => s.startTimer);
-  const [time, setTime] = useState<Duration>({ h: 0, m: 0, s: 10 });
-  const [ring, setRing] = useState(0.75);
-  const ms = toMs(time.h, time.m, time.s);
+  const recents = useTimers((s) => s.recents);
+  const removeTimer = useTimers((s) => s.removeTimer);
+  const removeRecent = useTimers((s) => s.removeRecent);
+  const [editMode, setEditMode] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+
+  const isEmpty = !timers.length && !recents.length;
+  const editing = editMode && !isEmpty; // nothing to edit → leave edit mode
+  const running = timers.filter((t) => t.status === 'running').length;
+
+  const setEditing = (on: boolean) => {
+    setEditMode(on);
+    setPendingDelete(null);
+  };
+
+  const editProps = (id: string, onDelete: () => void) => ({
+    editing,
+    pendingDelete: pendingDelete === id,
+    onRequestDelete: () => setPendingDelete((p) => (p === id ? null : id)),
+    onDelete: () => {
+      setPendingDelete(null);
+      onDelete();
+    },
+  });
 
   return (
     <View className="flex-1 bg-bg">
       <NeonBackground />
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: insets.bottom + 48 }}>
-        <View className="px-6">
-          <Text style={{ fontFamily: fonts.heading, fontSize: 11, color: colors.green, letterSpacing: 4 }}>HEMS GAMING CENTER</Text>
-          <Text className="mt-1 font-display text-4xl text-white">Step 6 ✓</Text>
+      <ScrollView contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + 48 }}>
+        {/* Top bar: Edit / ✓  and  + */}
+        <View className="h-14 flex-row items-center justify-end gap-3 px-5">
+          {!isEmpty &&
+            (editing ? (
+              <Animated.View key="done" entering={ZoomIn.springify()}>
+                <PressableScale
+                  onPress={() => setEditing(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Done editing"
+                  style={[
+                    {
+                      width: 48,
+                      height: 48,
+                      borderRadius: 24,
+                      backgroundColor: colors.orange,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    },
+                    glow(colors.orange, 18, 0.5),
+                  ]}>
+                  <Ionicons name="checkmark" size={26} color="#fff" />
+                </PressableScale>
+              </Animated.View>
+            ) : (
+              <Animated.View key="edit" entering={ZoomIn.springify()}>
+                <PressableScale
+                  onPress={() => setEditing(true)}
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit timers"
+                  className="h-12 items-center justify-center rounded-full bg-surface-2 px-5">
+                  <Text className="text-lg text-white">Edit</Text>
+                </PressableScale>
+              </Animated.View>
+            ))}
+          <PressableScale
+            onPress={() => router.push('/new')}
+            haptic="medium"
+            accessibilityRole="button"
+            accessibilityLabel="New timer"
+            className="h-12 w-12 items-center justify-center rounded-full bg-surface-2">
+            <Ionicons name="add" size={28} color="#fff" />
+          </PressableScale>
         </View>
 
-        {/* Wheel picker + start */}
-        <Text className="mx-6 mt-8 font-heading text-lg text-white">Wheel picker</Text>
-        <DurationPicker h={time.h} m={time.m} s={time.s} onChange={setTime} />
-        <View className="mt-4 items-center">
-          <NeonButton title={`START ${formatDuration(ms).toUpperCase()} FOR PETER`} icon="play" filled onPress={() => startTimer(ms, 'Peter')} />
-        </View>
+        <Animated.View entering={FadeInDown.springify()} className="px-6 pb-4 pt-2">
+          <Text style={{ fontFamily: fonts.heading, fontSize: 11, color: colors.green, letterSpacing: 4 }}>
+            HEMS GAMING CENTER
+          </Text>
+          <Text className="mt-1 font-display text-4xl text-white">Timers</Text>
+          {!isEmpty && (
+            <Animated.View entering={FadeIn.delay(200)} className="mt-3 flex-row gap-2">
+              <Stat label="LIVE" value={running} color={colors.green} />
+              <Stat label="PAUSED" value={timers.filter((t) => t.status === 'paused').length} color={colors.orange} />
+            </Animated.View>
+          )}
+        </Animated.View>
 
-        {/* Running timers */}
-        <Text className="mx-6 mt-10 font-heading text-lg text-white">Timers</Text>
-        {timers.length === 0 ? (
+        {isEmpty ? (
           <EmptyState />
         ) : (
-          timers.map((t, i) => (
-            <ActiveTimerRow key={t.id} timer={t} index={i} editing={false} pendingDelete={false} onRequestDelete={() => {}} onDelete={() => {}} />
-          ))
+          <>
+            {timers.length > 0 && <View className="mx-6 border-b border-line" />}
+            {timers.map((t, i) => (
+              <ActiveTimerRow key={t.id} timer={t} index={i} {...editProps(t.id, () => removeTimer(t.id))} />
+            ))}
+
+            {recents.length > 0 && (
+              <>
+                <Text className="mx-6 mb-3 mt-10 font-heading text-lg text-white">Recents</Text>
+                <View className="mx-6 border-b border-line" />
+                {recents.map((r, i) => (
+                  <RecentRow key={r.id} recent={r} index={i} {...editProps(r.id, () => removeRecent(r.id))} />
+                ))}
+              </>
+            )}
+          </>
         )}
-
-        {/* Buttons */}
-        <Text className="mx-6 mt-10 font-heading text-lg text-white">Buttons</Text>
-        <View className="mt-4 flex-row justify-around px-6">
-          <CircleButton icon="close" variant="grey" accessibilityLabel="Grey" />
-          <CircleButton icon="play" variant="green" accessibilityLabel="Green" />
-          <CircleButton icon="pause" variant="orange" accessibilityLabel="Orange" />
-        </View>
-
-        {/* Ring */}
-        <Text className="mx-6 mt-10 font-heading text-lg text-white">Countdown ring</Text>
-        <View className="mt-4 items-center">
-          <ProgressRing size={220} strokeWidth={10} progress={ring} gradient={[colors.cyan, colors.green]} glow>
-            <Text style={{ fontFamily: fonts.digitsLight, fontSize: 40, color: '#fff' }}>{Math.round(ring * 100)}%</Text>
-          </ProgressRing>
-          <View className="mt-4 flex-row gap-3">
-            <NeonButton small title="−25%" color={colors.pink} onPress={() => setRing((r) => Math.max(0, r - 0.25))} />
-            <NeonButton small title="+25%" color={colors.cyan} onPress={() => setRing((r) => Math.min(1, r + 0.25))} />
-          </View>
-        </View>
-
-        {/* Announcement */}
-        <Text className="mx-6 mt-10 font-heading text-lg text-white">Announcement</Text>
-        <View className="mx-5 mt-4 overflow-hidden rounded-3xl bg-surface">
-          <AnnouncementRow name="Peter" />
-        </View>
       </ScrollView>
+    </View>
+  );
+}
+
+function Stat({ label, value, color }: { label: string; value: number; color: string }) {
+  return (
+    <View
+      className="flex-row items-center gap-2 rounded-full px-3 py-1"
+      style={{ backgroundColor: `${color}1A`, borderWidth: 1, borderColor: `${color}55` }}>
+      <View
+        style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: color, boxShadow: `0px 0px 6px ${color}` }}
+      />
+      <Text style={{ fontFamily: fonts.heading, fontSize: 11, color, letterSpacing: 1.5 }}>
+        {value} {label}
+      </Text>
     </View>
   );
 }
