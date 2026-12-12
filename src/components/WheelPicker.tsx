@@ -1,0 +1,131 @@
+import { useEffect, useRef } from 'react';
+import { Text, View } from 'react-native';
+import Animated, {
+  interpolate,
+  scrollTo,
+  useAnimatedRef,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from 'react-native-reanimated';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
+
+import { fonts } from '@/lib/theme';
+
+import { haptic } from './PressableScale';
+
+export const ITEM_H = 44;
+export const VISIBLE_ROWS = 5;
+
+type Props = {
+  count: number;
+  value: number;
+  onChange: (value: number) => void;
+  width: number;
+  accessibilityLabel: string;
+};
+
+/** iOS-style rolling drum. Scroll to choose; ticks with a haptic on every number. */
+export function WheelPicker({ count, value, onChange, width, accessibilityLabel }: Props) {
+  const ref = useAnimatedRef<Animated.ScrollView>();
+  const y = useSharedValue(value * ITEM_H);
+  const lastIndex = useSharedValue(value);
+  /** While rolling to a value set from outside, don't report the numbers we pass. */
+  const target = useSharedValue(-1);
+  /** Last value we told the parent about (or received from it). */
+  const reported = useRef(value);
+
+  const onIndex = (i: number) => {
+    reported.current = i;
+    haptic('select');
+    onChange(i);
+  };
+
+  const handler = useAnimatedScrollHandler({
+    onBeginDrag: () => {
+      target.set(-1); // the user grabbed the wheel: they're in charge now
+    },
+    onScroll: (e) => {
+      y.set(e.contentOffset.y);
+      const i = Math.min(count - 1, Math.max(0, Math.round(e.contentOffset.y / ITEM_H)));
+      if (target.value >= 0) {
+        if (Math.abs(e.contentOffset.y - target.value * ITEM_H) < 1) {
+          target.set(-1);
+          lastIndex.set(i);
+        }
+        return;
+      }
+      if (i !== lastIndex.value) {
+        lastIndex.set(i);
+        scheduleOnRN(onIndex, i);
+      }
+    },
+  });
+
+  const jumpTo = (index: number, animated: boolean) => {
+    scheduleOnUI(() => {
+      'worklet';
+      scrollTo(ref, 0, index * ITEM_H, animated);
+    });
+  };
+
+  // Value changed from outside (quick-pick chips) → roll the wheel there.
+  useEffect(() => {
+    if (value !== reported.current) {
+      reported.current = value;
+      if (value !== lastIndex.get()) {
+        target.set(value);
+        jumpTo(value, true);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  return (
+    <View
+      style={{ width, height: ITEM_H * VISIBLE_ROWS }}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityValue={{ now: value, min: 0, max: count - 1 }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => {
+        const next = e.nativeEvent.actionName === 'increment' ? Math.min(count - 1, value + 1) : Math.max(0, value - 1);
+        onChange(next);
+      }}>
+      <Animated.ScrollView
+        ref={ref}
+        onScroll={handler}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        snapToInterval={ITEM_H}
+        decelerationRate="fast"
+        contentOffset={{ x: 0, y: value * ITEM_H }}
+        onLayout={() => jumpTo(value, false)}
+        contentContainerStyle={{ paddingVertical: ITEM_H * Math.floor(VISIBLE_ROWS / 2) }}
+        nestedScrollEnabled>
+        {Array.from({ length: count }, (_, i) => (
+          <WheelItem key={i} index={i} y={y} />
+        ))}
+      </Animated.ScrollView>
+    </View>
+  );
+}
+
+function WheelItem({ index, y }: { index: number; y: SharedValue<number> }) {
+  const style = useAnimatedStyle(() => {
+    const d = (index * ITEM_H - y.value) / ITEM_H;
+    const ad = Math.min(Math.abs(d), 3);
+    return {
+      opacity: interpolate(ad, [0, 1, 2, 3], [1, 0.5, 0.22, 0.06]),
+      transform: [{ perspective: 500 }, { rotateX: `${-d * 22}deg` }, { scale: interpolate(ad, [0, 2], [1, 0.82]) }],
+    };
+  });
+  return (
+    <Animated.View
+      style={[{ height: ITEM_H, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 6 }, style]}>
+      <Text style={{ fontFamily: fonts.digits, fontSize: 24, color: '#FFFFFF' }}>{index}</Text>
+    </Animated.View>
+  );
+}
