@@ -23,7 +23,7 @@ export function DurationPicker({ h, m, s, onChange }: Props) {
             left: 12,
             right: 12,
             height: ITEM_H,
-            borderRadius: ITEM_H / 2,
+            borderRadius: 16,
             backgroundColor: colors.surface2,
             borderWidth: 1,
             borderColor: 'rgba(57,255,136,0.35)',
@@ -53,8 +53,8 @@ function Column({
 }) {
   return (
     <View className="flex-row items-center">
-      <WheelPicker count={count} value={value} onChange={onChange} width={56} accessibilityLabel={label} />
-      <Text style={{ width: 58, fontFamily: fonts.heading, fontSize: 13, color: colors.text, letterSpacing: 0.5 }}>
+      <WheelPicker count={count} value={value} onChange={onChange} width={62} accessibilityLabel={label} />
+      <Text style={{ width: 54, fontFamily: fonts.heading, fontSize: 13, color: colors.text, letterSpacing: 0.5 }}>
         {label}
       </Text>
     </View>

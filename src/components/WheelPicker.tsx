@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import Animated, {
   interpolate,
   scrollTo,
@@ -11,11 +11,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 
-import { fonts } from '@/lib/theme';
+import { PlainAnimatedView } from '@/lib/interop';
 
 import { haptic } from './PressableScale';
 
-export const ITEM_H = 44;
+/** Height of one number row. Big enough for a thumb and for the digits to breathe. */
+export const ITEM_H = 52;
 export const VISIBLE_ROWS = 5;
 
 type Props = {
@@ -26,7 +27,7 @@ type Props = {
   accessibilityLabel: string;
 };
 
-/** iOS-style rolling drum. Scroll to choose; ticks with a haptic on every number. */
+/** iOS-style rolling drum. Scroll (or tap a number) to choose; ticks with a haptic on every number. */
 export function WheelPicker({ count, value, onChange, width, accessibilityLabel }: Props) {
   const ref = useAnimatedRef<Animated.ScrollView>();
   const y = useSharedValue(value * ITEM_H);
@@ -101,31 +102,45 @@ export function WheelPicker({ count, value, onChange, width, accessibilityLabel 
         showsVerticalScrollIndicator={false}
         snapToInterval={ITEM_H}
         decelerationRate="fast"
+        bounces={false}
+        overScrollMode="never"
         contentOffset={{ x: 0, y: value * ITEM_H }}
         onLayout={() => jumpTo(value, false)}
         contentContainerStyle={{ paddingVertical: ITEM_H * Math.floor(VISIBLE_ROWS / 2) }}
         nestedScrollEnabled>
         {Array.from({ length: count }, (_, i) => (
-          <WheelItem key={i} index={i} y={y} />
+          <WheelItem key={i} index={i} y={y} onPress={() => jumpTo(i, true)} />
         ))}
       </Animated.ScrollView>
     </View>
   );
 }
 
-function WheelItem({ index, y }: { index: number; y: SharedValue<number> }) {
+function WheelItem({ index, y, onPress }: { index: number; y: SharedValue<number>; onPress: () => void }) {
   const style = useAnimatedStyle(() => {
     const d = (index * ITEM_H - y.value) / ITEM_H;
     const ad = Math.min(Math.abs(d), 3);
     return {
-      opacity: interpolate(ad, [0, 1, 2, 3], [1, 0.5, 0.22, 0.06]),
-      transform: [{ perspective: 500 }, { rotateX: `${-d * 22}deg` }, { scale: interpolate(ad, [0, 2], [1, 0.82]) }],
+      opacity: interpolate(ad, [0, 1, 2, 3], [1, 0.45, 0.18, 0.05]),
+      transform: [{ perspective: 600 }, { rotateX: `${-d * 18}deg` }],
     };
   });
   return (
-    <Animated.View
-      style={[{ height: ITEM_H, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 6 }, style]}>
-      <Text style={{ fontFamily: fonts.digits, fontSize: 24, color: '#FFFFFF' }}>{index}</Text>
-    </Animated.View>
+    <PlainAnimatedView style={[{ height: ITEM_H }, style]}>
+      <Pressable
+        onPress={onPress}
+        style={{ flex: 1, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 8 }}
+        accessible={false}>
+        <Text
+          style={{
+            fontSize: 30,
+            fontWeight: '500',
+            color: '#FFFFFF',
+            fontVariant: ['tabular-nums'],
+          }}>
+          {index}
+        </Text>
+      </Pressable>
+    </PlainAnimatedView>
   );
 }

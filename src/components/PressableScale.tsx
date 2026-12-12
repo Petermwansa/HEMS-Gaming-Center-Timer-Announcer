@@ -1,10 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import { cssInterop } from 'nativewind';
 import { Platform, Pressable, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
-const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-cssInterop(AnimatedPressable, { className: 'style' });
+import { PlainAnimatedView } from '@/lib/interop';
 
 type HapticKind = 'light' | 'medium' | 'heavy' | 'select' | 'none';
 
@@ -28,7 +26,10 @@ export function haptic(kind: HapticKind = 'light') {
     );
 }
 
-/** A Pressable that springs down when touched and gives a haptic tap. */
+/**
+ * A Pressable that springs down when touched and gives a haptic tap.
+ * The spring runs on a plain wrapper, so `style` / `className` on the Pressable are never lost.
+ */
 export function PressableScale({
   scaleTo = 0.92,
   haptic: hapticKind = 'light',
@@ -43,22 +44,24 @@ export function PressableScale({
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
   return (
-    <AnimatedPressable
-      {...rest}
-      onPressIn={(e) => {
-        scale.set(withSpring(scaleTo, { damping: 15, stiffness: 400 }));
-        onPressIn?.(e);
-      }}
-      onPressOut={(e) => {
-        scale.set(withSpring(1, { damping: 10, stiffness: 300 }));
-        onPressOut?.(e);
-      }}
-      onPress={(e) => {
-        haptic(hapticKind);
-        onPress?.(e);
-      }}
-      style={[style, animated]}>
-      {children}
-    </AnimatedPressable>
+    <PlainAnimatedView style={animated}>
+      <Pressable
+        {...rest}
+        onPressIn={(e) => {
+          scale.set(withSpring(scaleTo, { damping: 15, stiffness: 400 }));
+          onPressIn?.(e);
+        }}
+        onPressOut={(e) => {
+          scale.set(withSpring(1, { damping: 10, stiffness: 300 }));
+          onPressOut?.(e);
+        }}
+        onPress={(e) => {
+          haptic(hapticKind);
+          onPress?.(e);
+        }}
+        style={style}>
+        {children}
+      </Pressable>
+    </PlainAnimatedView>
   );
 }

@@ -22,6 +22,7 @@ import { PressableScale } from '@/components/PressableScale';
 import { ProgressRing, ringGradient } from '@/components/ProgressRing';
 import { useNow } from '@/hooks/useNow';
 import { formatClock, formatDuration, formatEndTime } from '@/lib/format';
+import { PlainAnimatedText } from '@/lib/interop';
 import { colors, fonts } from '@/lib/theme';
 import { remainingOf, useTimers } from '@/store/timers';
 
@@ -125,7 +126,7 @@ export default function TimerDetailScreen() {
                 </Text>
               )}
             </View>
-            <Animated.Text
+            <PlainAnimatedText
               accessibilityLabel={`${formatDuration(remaining)} left`}
               style={[
                 {
@@ -140,7 +141,7 @@ export default function TimerDetailScreen() {
                 pulseStyle,
               ]}>
               {clock}
-            </Animated.Text>
+            </PlainAnimatedText>
             <Text style={{ fontSize: 17, color: '#fff' }}>{timer.label || formatDuration(timer.durationMs)}</Text>
             {!!timer.label && (
               <Text style={{ fontSize: 13, color: colors.muted, marginTop: 2 }}>

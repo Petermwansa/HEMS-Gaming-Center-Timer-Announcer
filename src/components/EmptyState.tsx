@@ -11,6 +11,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
+import { PlainAnimatedView } from '@/lib/interop';
 import { colors, glow } from '@/lib/theme';
 
 import { NeonButton } from './NeonButton';
@@ -26,7 +27,7 @@ export function EmptyState() {
 
   return (
     <Animated.View entering={FadeIn.delay(200)} className="mt-16 items-center px-10">
-      <Animated.View
+      <PlainAnimatedView
         style={[
           {
             width: 120,
@@ -42,7 +43,7 @@ export function EmptyState() {
           style,
         ]}>
         <Ionicons name="game-controller" size={56} color={colors.green} />
-      </Animated.View>
+      </PlainAnimatedView>
       <Text className="mt-8 font-heading text-xl text-white">No sessions running</Text>
       <Text className="mb-8 mt-2 text-center text-base text-muted">
         Start a timer when a client pays. The app will call out their name when time is up.

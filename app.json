@@ -7,6 +7,11 @@
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#05050A"
+    },
     "backgroundColor": "#05050A",
     "ios": {
       "supportsTablet": true,
@@ -51,9 +56,7 @@
         {
           "icon": "./assets/notification-icon.png",
           "color": "#39FF88",
-          "sounds": [
-            "./assets/sounds/alarm.wav"
-          ]
+          "sounds": ["./assets/sounds/alarm.wav"]
         }
       ]
     ],

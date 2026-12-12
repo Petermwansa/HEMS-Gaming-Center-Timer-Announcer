@@ -21,6 +21,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNow } from '@/hooks/useNow';
 import { announceLoop, stopAnnouncements, type CancelToken } from '@/lib/announcer';
 import { formatDuration } from '@/lib/format';
+import { PlainAnimatedText, PlainAnimatedView } from '@/lib/interop';
 import { colors, fonts, glow } from '@/lib/theme';
 import { useTimers, type Timer } from '@/store/timers';
 
@@ -157,9 +158,9 @@ function Pulse() {
       {[0, 1, 2].map((i) => (
         <Wave key={i} delay={i * 600} />
       ))}
-      <Animated.View style={[styles.iconWrap, glow(colors.pink, 30, 0.7), iconStyle]}>
+      <PlainAnimatedView style={[styles.iconWrap, glow(colors.pink, 30, 0.7), iconStyle]}>
         <Ionicons name="alarm" size={56} color={colors.pink} />
-      </Animated.View>
+      </PlainAnimatedView>
     </View>
   );
 }
@@ -170,7 +171,7 @@ function Wave({ delay }: { delay: number }) {
     v.set(withDelay(delay, withRepeat(withTiming(1, { duration: 1800, easing: Easing.out(Easing.quad) }), -1)));
   }, [v, delay]);
   const style = useAnimatedStyle(() => ({ opacity: 0.7 * (1 - v.value), transform: [{ scale: 0.6 + v.value * 1.6 }] }));
-  return <Animated.View style={[styles.wave, style]} />;
+  return <PlainAnimatedView style={[styles.wave, style]} />;
 }
 
 function FlickerText() {
@@ -188,7 +189,7 @@ function FlickerText() {
     );
   }, [o]);
   const style = useAnimatedStyle(() => ({ opacity: o.value }));
-  return <Animated.Text style={[styles.title, style]}>TIME&apos;S UP!</Animated.Text>;
+  return <PlainAnimatedText style={[styles.title, style]}>TIME&apos;S UP!</PlainAnimatedText>;
 }
 
 const styles = StyleSheet.create({

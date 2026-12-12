@@ -16,12 +16,13 @@ import Animated, {
 
 import { useNow } from '@/hooks/useNow';
 import { formatClock, formatDuration } from '@/lib/format';
+import { PlainAnimatedText, PlainAnimatedView } from '@/lib/interop';
 import { colors, fonts } from '@/lib/theme';
 import { remainingOf, useTimers, type Recent, type Timer } from '@/store/timers';
 
+import { CircleButton } from './CircleButton';
 import { ProgressRing, ringGradient } from './ProgressRing';
 import { PressableScale } from './PressableScale';
-import { CircleButton } from './CircleButton';
 
 type EditProps = {
   editing: boolean;
@@ -38,11 +39,11 @@ function EditMinus({ editing, onPress, label }: { editing: boolean; onPress: () 
   }, [editing, v]);
   const style = useAnimatedStyle(() => ({ width: v.value * 48, opacity: v.value, transform: [{ scale: v.value }] }));
   return (
-    <Animated.View style={[{ overflow: 'hidden', justifyContent: 'center' }, style]}>
+    <PlainAnimatedView style={[{ overflow: 'hidden', justifyContent: 'center' }, style]}>
       <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Delete ${label}`}>
         <Ionicons name="remove-circle" size={30} color={colors.red} />
       </Pressable>
-    </Animated.View>
+    </PlainAnimatedView>
   );
 }
 
@@ -97,7 +98,7 @@ export function ActiveTimerRow({ timer, index, ...edit }: { timer: Timer; index:
         onPress={() => router.push({ pathname: '/timer/[id]', params: { id: timer.id } })}
         accessibilityRole="button"
         accessibilityLabel={`${name}, ${formatClock(remaining)} left. Open timer`}>
-        <Animated.Text
+        <PlainAnimatedText
           style={[
             {
               fontFamily: fonts.digitsLight,
@@ -108,7 +109,7 @@ export function ActiveTimerRow({ timer, index, ...edit }: { timer: Timer; index:
             timer.status !== 'running' && blinkStyle,
           ]}>
           {formatClock(remaining)}
-        </Animated.Text>
+        </PlainAnimatedText>
         <Text className="mt-1 text-base text-white" numberOfLines={1}>
           {name}
           {timer.status === 'paused' ? '  ·  PAUSED' : finished ? "  ·  TIME'S UP" : ''}

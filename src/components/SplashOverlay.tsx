@@ -17,6 +17,7 @@ import Animated, {
 import Svg, { Circle, Defs, LinearGradient, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 
+import { PlainAnimatedText, PlainAnimatedView } from '@/lib/interop';
 import { colors, fonts } from '@/lib/theme';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
@@ -80,11 +81,11 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
   const brandStyle = useAnimatedStyle(() => ({ opacity: flicker.value }));
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.root, container]}>
-      <Animated.View pointerEvents="none" style={[styles.scanline, scanStyle]} />
+    <PlainAnimatedView style={[StyleSheet.absoluteFill, styles.root, container]}>
+      <PlainAnimatedView pointerEvents="none" style={[styles.scanline, scanStyle]} />
 
       <View style={{ width: RING, height: RING, alignItems: 'center', justifyContent: 'center' }}>
-        <Animated.View style={[StyleSheet.absoluteFill, ringSpin]}>
+        <PlainAnimatedView style={[StyleSheet.absoluteFill, ringSpin]}>
           <Svg width={RING} height={RING}>
             <Defs>
               <LinearGradient id="splash" x1="0" y1="0" x2="1" y2="1">
@@ -105,23 +106,23 @@ export function SplashOverlay({ onDone }: { onDone: () => void }) {
               animatedProps={ringProps}
             />
           </Svg>
-        </Animated.View>
+        </PlainAnimatedView>
         <Text style={[styles.h, { fontFamily: fonts.display }]}>H</Text>
       </View>
 
-      <Animated.View style={[{ flexDirection: 'row', marginTop: 28 }, brandStyle]}>
+      <PlainAnimatedView style={[{ flexDirection: 'row', marginTop: 28 }, brandStyle]}>
         {BRAND.split('').map((ch, i) => (
           <Letter key={i} ch={ch} index={i} />
         ))}
-      </Animated.View>
+      </PlainAnimatedView>
 
-      <Animated.Text style={[styles.sub, subStyle]}>GAMING CENTER</Animated.Text>
+      <PlainAnimatedText style={[styles.sub, subStyle]}>GAMING CENTER</PlainAnimatedText>
 
       <View style={styles.barTrack}>
-        <Animated.View style={[styles.bar, barStyle]} />
+        <PlainAnimatedView style={[styles.bar, barStyle]} />
       </View>
-      <Animated.Text style={[styles.loading, subStyle]}>LOADING ARENA…</Animated.Text>
-    </Animated.View>
+      <PlainAnimatedText style={[styles.loading, subStyle]}>LOADING ARENA…</PlainAnimatedText>
+    </PlainAnimatedView>
   );
 }
 
@@ -137,11 +138,11 @@ function Letter({ ch, index }: { ch: string; index: number }) {
       { scale: interpolate(v.value, [0, 1], [1.6, 1]) },
     ],
   }));
-  return <Animated.Text style={[styles.brand, style]}>{ch}</Animated.Text>;
+  return <PlainAnimatedText style={[styles.brand, style]}>{ch}</PlainAnimatedText>;
 }
 
 const styles = StyleSheet.create({
-  root: { backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', zIndex: 100 },
+  root: { backgroundColor: colors.bg, alignItems: 'center', justifyContent: 'center', zIndex: 100, elevation: 100 },
   h: {
     fontSize: 64,
     color: colors.green,

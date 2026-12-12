@@ -1,8 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import { Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 
+import { PlainAnimatedView } from '@/lib/interop';
 import { colors } from '@/lib/theme';
 
 /** Dark arena backdrop with slowly drifting neon glow orbs. */
@@ -29,7 +30,7 @@ function Orb({ color, size, x, y, duration }: { color: string; size: number; x: 
     transform: [{ translateX: x + t.value * 40 }, { translateY: y + t.value * 30 }, { scale: 1 + t.value * 0.15 }],
   }));
   return (
-    <Animated.View
+    <PlainAnimatedView
       style={[
         {
           position: 'absolute',

@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
-import Animated, {
+import {
   useAnimatedStyle,
   useSharedValue,
   withDelay,
@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { announce, phraseFor, stopAnnouncements } from '@/lib/announcer';
+import { PlainAnimatedView } from '@/lib/interop';
 import { colors } from '@/lib/theme';
 
 import { PressableScale } from './PressableScale';
@@ -71,5 +72,5 @@ function Bar({ delay }: { delay: number }) {
     );
   }, [h, delay]);
   const style = useAnimatedStyle(() => ({ height: h.value }));
-  return <Animated.View style={[{ width: 3, borderRadius: 2, backgroundColor: colors.green }, style]} />;
+  return <PlainAnimatedView style={[{ width: 3, borderRadius: 2, backgroundColor: colors.green }, style]} />;
 }

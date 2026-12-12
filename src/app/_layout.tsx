@@ -44,7 +44,10 @@ export default function RootLayout() {
           animation: 'fade',
         }}>
         <Stack.Screen name="index" />
-        <Stack.Screen name="new" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+        <Stack.Screen
+          name="new"
+          options={{ presentation: 'modal', animation: 'slide_from_bottom', gestureEnabled: false }}
+        />
         <Stack.Screen name="timer/[id]" options={{ animation: 'slide_from_right' }} />
       </Stack>
       <AlarmManager />
