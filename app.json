@@ -25,6 +25,7 @@
         "android.permission.VIBRATE",
         "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
+      "blockedPermissions": ["com.google.android.gms.permission.AD_ID"],
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
